@@ -1,0 +1,1221 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title id="pageTitle">MI TEAM · OTP Panel</title>
+  <link id="dynamicFavicon" rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><tt y='.9em' font-size='90'>🛡️</tt>">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+    body { font-family: 'Inter', sans-serif; }
+    ::-webkit-scrollbar { width: 4px; height: 4px; }
+    ::-webkit-scrollbar-track { background: #020617; }
+    ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 4px; }
+    @keyframes otpFlash { 0%,100%{box-shadow:0 0 0 0 rgba(16,185,129,.45);} 50%{box-shadow:0 0 24px 4px rgba(16,185,129,.25);} }
+    .otp-received-flash { animation: otpFlash 1.8s ease-in-out 3; }
+    .splash-screen { position:fixed; inset:0; z-index:9999; background:radial-gradient(circle at 30% 30%,#0f172a,#020617); display:flex; flex-direction:column; align-items:center; justify-content:center; transition:opacity .6s,visibility .6s; }
+    .splash-screen.hidden { opacity:0; visibility:hidden; pointer-events:none; }
+    .coin-badge { background:linear-gradient(135deg,#facc15,#eab308); color:#1e1b0b; font-weight:700; border-radius:9999px; padding:.15rem .65rem; font-size:.7rem; display:inline-flex; align-items:center; gap:4px; box-shadow:0 0 12px rgba(250,204,21,.4); }
+    .service-icon-img { width:24px; height:24px; object-fit:contain; border-radius:4px; }
+    .brand-logo { width:36px; height:36px; object-fit:contain; border-radius:10px; }
+    .range-pill { background:rgba(15,23,42,.9); border:1px solid #334155; border-radius:10px; padding:2px 10px; font-size:11px; font-family:monospace; color:#67e8f9; cursor:pointer; transition:.15s; }
+    .range-pill:hover { border-color:#22d3ee; background:rgba(34,211,238,.1); }
+    .nav-step { display:flex; align-items:center; gap:6px; font-size:11px; font-weight:600; color:#64748b; transition:.2s; }
+    .nav-step.active { color:#22d3ee; }
+    .nav-step.completed { color:#34d399; }
+    .nav-step .step-circle { width:20px; height:20px; border-radius:50%; border:1.5px solid #334155; display:flex; align-items:center; justify-content:center; font-size:9px; font-weight:700; transition:.2s; }
+    .nav-step.active .step-circle { border-color:#22d3ee; background:rgba(34,211,238,.15); color:#22d3ee; }
+    .nav-step.completed .step-circle { border-color:#34d399; background:rgba(52,211,153,.15); color:#34d399; }
+    .back-btn { display:inline-flex; align-items:center; gap:6px; font-size:11px; font-weight:600; color:#94a3b8; padding:6px 12px; border-radius:8px; border:1px solid #334155; transition:.15s; cursor:pointer; }
+    .back-btn:hover { color:#e2e8f0; border-color:#475569; background:rgba(51,65,85,.3); }
+    .page-view { display:none; }
+    .page-view.active { display:block; animation:fadeInPage .3s ease-out; }
+    @keyframes fadeInPage { from{opacity:0;transform:translateY(10px);} to{opacity:1;transform:translateY(0);} }
+    .bottom-nav { position:fixed; bottom:0; left:0; right:0; z-index:40; background:rgba(15,23,42,.95); backdrop-filter:blur(12px); border-top:1px solid #1e293b; padding:6px 0 calc(6px + env(safe-area-inset-bottom)); display:flex; justify-content:space-around; align-items:center; }
+    .bottom-nav-item { display:flex; flex-direction:column; align-items:center; gap:2px; padding:4px 10px; border-radius:10px; font-size:9px; font-weight:600; color:#64748b; transition:.15s; cursor:pointer; text-decoration:none; }
+    .bottom-nav-item:hover, .bottom-nav-item.active { color:#22d3ee; background:rgba(34,211,238,.08); }
+    .bottom-nav-item i { font-size:16px; }
+    main { padding-bottom:80px; }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col justify-between selection:bg-cyan-500 selection:text-white">
+
+  <!-- SPLASH -->
+  <div id="splashScreen" class="splash-screen">
+    <div class="flex flex-col items-center space-y-5">
+      <div id="splashLogoWrap" class="bg-cyan-500/10 text-cyan-400 p-6 rounded-3xl border border-cyan-500/30 shadow-2xl shadow-cyan-500/10">
+        <i class="fa-solid fa-shield-halved text-6xl" id="splashIcon"></i>
+        <img id="splashLogoImg" class="hidden w-16 h-16 object-contain" alt="logo">
+      </div>
+      <div class="text-center">
+        <h1 id="splashTitle" class="text-3xl font-bold tracking-wide text-white">MI TEAM</h1>
+        <p id="splashSubtitle" class="text-cyan-400 text-sm font-mono mt-1">Virtual Number & OTP Panel</p>
+      </div>
+      <div class="w-48 h-1 bg-slate-800 rounded-full overflow-hidden mt-3"><div class="h-full bg-gradient-to-r from-cyan-400 to-blue-500 rounded-full animate-pulse" style="width:80%;"></div></div>
+    </div>
+  </div>
+
+  <!-- WELCOME MODAL -->
+  <div id="welcomeModal" class="fixed inset-0 z-[60] hidden bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-800 rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-5">
+      <div class="flex items-center justify-between pb-2 border-b border-slate-800">
+        <div class="flex items-center space-x-3">
+          <div class="bg-cyan-500/15 text-cyan-400 p-3 rounded-2xl border border-cyan-500/25"><i class="fa-solid fa-hand-peace text-xl"></i></div>
+          <div><h2 class="text-lg font-bold text-white">Welcome to <span id="welcomeBrandName">MI TEAM</span></h2><p class="text-xs text-slate-400">Your virtual number & OTP solution</p></div>
+        </div>
+        <button onclick="closeWelcomeModal()" class="text-slate-400 hover:text-white bg-slate-800 hover:bg-slate-700 w-8 h-8 rounded-lg flex items-center justify-center cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-4 space-y-2 text-sm text-slate-300">
+        <p class="flex items-start space-x-2"><i class="fa-solid fa-circle-check text-emerald-400 text-xs mt-1"></i><span>Register / Login to start receiving OTPs.</span></p>
+        <p class="flex items-start space-x-2"><i class="fa-solid fa-coins text-amber-400 text-xs mt-1"></i><span>Get <strong id="welcomeCoinText" class="text-amber-300">10 free coins</strong> on sign-up. You only pay when an OTP is successfully received.</span></p>
+      </div>
+      <div class="flex flex-col gap-2">
+        <button onclick="closeWelcomeModal(); openAuthModal('register');" class="w-full bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-semibold py-2.5 rounded-xl transition cursor-pointer active:scale-95 text-sm"><i class="fa-solid fa-user-plus mr-1.5"></i> Register Now</button>
+        <button onclick="closeWelcomeModal(); openAuthModal('login');" class="w-full bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold py-2.5 rounded-xl transition cursor-pointer active:scale-95 text-sm"><i class="fa-solid fa-right-to-bracket mr-1.5"></i> Login to Account</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- HEADER -->
+  <header class="border-b border-slate-800/80 bg-slate-900/85 backdrop-blur sticky top-0 z-40">
+    <div class="max-w-4xl mx-auto px-4 py-3 flex justify-between items-center gap-2">
+      <div class="flex items-center space-x-2.5 min-w-0">
+        <div id="headerLogoWrap" class="bg-cyan-500/10 text-cyan-400 p-2.5 rounded-xl border border-cyan-500/20 shadow-inner shrink-0">
+          <i class="fa-solid fa-shield-halved text-lg" id="headerIcon"></i>
+          <img id="headerLogoImg" class="hidden brand-logo" alt="logo">
+        </div>
+        <div class="truncate">
+          <h1 id="headerTitle" class="font-bold text-sm sm:text-lg tracking-wide text-white truncate">MI TEAM <span class="text-cyan-400 font-normal text-xs sm:text-sm">| OTP Panel</span></h1>
+        </div>
+      </div>
+      <div class="flex items-center space-x-2 shrink-0">
+        <div id="coinBadgeHeader" class="hidden coin-badge"><i class="fa-solid fa-coins text-[10px]"></i><span id="headerCoinCount">0</span></div>
+        <button id="authHeaderBtn" onclick="openAuthModal('register')" class="bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-500/30 px-3 py-1.5 rounded-xl text-xs font-semibold transition flex items-center space-x-1.5 cursor-pointer active:scale-95">
+          <i class="fa-solid fa-user-plus"></i><span id="authHeaderLabel">Register / Login</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-4xl mx-auto px-4 py-5 w-full flex-grow space-y-5">
+
+    <!-- GLOBAL NOTICE -->
+    <div id="adminNoticeBanner" class="hidden bg-gradient-to-r from-amber-500/15 via-orange-500/10 to-cyan-500/15 border border-amber-500/30 rounded-2xl p-3.5 shadow-lg flex items-start space-x-3">
+      <div class="bg-amber-500/20 text-amber-300 p-2 rounded-xl border border-amber-500/30 shrink-0 mt-0.5"><i class="fa-solid fa-bullhorn text-sm animate-bounce"></i></div>
+      <div class="min-w-0 flex-1"><span id="noticeTitleText" class="text-xs font-bold text-amber-300 uppercase tracking-wider block mb-0.5">Admin Notice</span><p id="noticeMessageText" class="text-xs sm:text-sm text-slate-200 leading-relaxed break-words"></p></div>
+    </div>
+
+    <!-- PAGE 1: NUMBERS -->
+    <div id="pageNumbers" class="page-view active space-y-5">
+      <div id="guestLockBanner" class="bg-rose-500/10 border border-rose-500/30 rounded-2xl p-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 text-xs">
+        <div class="flex items-center space-x-2.5 text-rose-200"><i class="fa-solid fa-lock text-rose-400 text-sm shrink-0"></i><span>নাম্বার নিতে হলে আগে <strong>Account Register</strong> অথবা <strong>Login</strong> করতে হবে।</span></div>
+        <button onclick="openAuthModal('register')" class="bg-gradient-to-r from-cyan-500 to-blue-600 text-white font-semibold px-3.5 py-1.5 rounded-xl transition cursor-pointer shrink-0 self-start sm:self-auto">এখনই রেজিস্ট্রেশন করুন</button>
+      </div>
+
+      <div id="userStatusBar" class="hidden bg-slate-900/80 border border-emerald-500/20 rounded-xl px-4 py-2.5 flex items-center justify-between text-xs">
+        <div class="flex items-center space-x-3 truncate">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
+          <span class="truncate">স্বাগতম, <strong id="loggedInUserName" class="text-white">User</strong></span>
+          <span class="coin-badge text-[10px] ml-1"><i class="fa-solid fa-coins text-[9px]"></i><span id="stripCoinCount">0</span></span>
+        </div>
+        <button onclick="logoutUser()" class="text-rose-400 hover:text-rose-300 font-mono text-[11px] cursor-pointer shrink-0 ml-2"><i class="fa-solid fa-right-from-bracket mr-1"></i>Logout</button>
+      </div>
+
+      <div class="grid grid-cols-3 gap-3">
+        <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-3.5 text-center shadow"><p class="text-[11px] uppercase tracking-wider text-slate-400 mb-1">Allocated</p><p id="statAllocated" class="text-xl font-mono font-bold text-cyan-400">0</p></div>
+        <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-3.5 text-center shadow"><p class="text-[11px] uppercase tracking-wider text-slate-400 mb-1">OTP Received</p><p id="statReceived" class="text-xl font-mono font-bold text-emerald-400">0</p></div>
+        <div class="bg-slate-900/80 border border-slate-800 rounded-xl p-3.5 text-center shadow"><p class="text-[11px] uppercase tracking-wider text-slate-400 mb-1">Waiting</p><p id="statWaiting" class="text-xl font-mono font-bold text-amber-400">0</p></div>
+      </div>
+
+      <div id="numberPanel" class="bg-gradient-to-br from-slate-900 via-slate-900/90 to-slate-900/70 border border-slate-800 rounded-2xl p-5 md:p-7 shadow-2xl relative overflow-hidden">
+        <div class="text-center max-w-xl mx-auto relative z-10">
+          <div class="flex items-center justify-center gap-4 mb-4">
+            <div id="navStep1" class="nav-step active"><div class="step-circle">1</div><span>Service</span></div><i class="fa-solid fa-chevron-right text-[10px] text-slate-600"></i>
+            <div id="navStep2" class="nav-step"><div class="step-circle">2</div><span>Country</span></div><i class="fa-solid fa-chevron-right text-[10px] text-slate-600"></i>
+            <div id="navStep3" class="nav-step"><div class="step-circle">3</div><span>Number</span></div>
+          </div>
+          <div class="flex items-center justify-center gap-2 mb-1">
+            <h2 class="text-lg md:text-2xl font-bold tracking-tight text-white">SMART NUMBER PANEL</h2>
+            <button id="refreshStockBtn" onclick="manualRefreshStock()" class="bg-slate-800/90 hover:bg-slate-700 text-cyan-400 border border-slate-700 w-8 h-8 rounded-lg flex items-center justify-center transition cursor-pointer active:scale-95"><i id="refreshStockIcon" class="fa-solid fa-rotate text-xs"></i></button>
+          </div>
+
+          <div id="step1View">
+            <p class="text-slate-400 text-xs md:text-sm mb-4">✨ নিচে থেকে আপনার পছন্দের Service সিলেক্ট করুন:</p>
+            <div id="serviceGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 mb-5"><div class="bg-slate-800/60 border border-slate-700/60 p-3 rounded-xl text-center text-xs text-slate-400 col-span-full"><i class="fa-solid fa-spinner fa-spin mr-1"></i> সার্ভিস লোড হচ্ছে...</div></div>
+          </div>
+          <div id="step2View" class="hidden">
+            <div class="flex items-center justify-between mb-3">
+              <button onclick="backToServices()" class="back-btn"><i class="fa-solid fa-arrow-left text-[10px]"></i><span>Services</span></button>
+              <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-2.5 text-xs font-mono text-cyan-400">Service: <span id="selectedServiceTitle" class="font-bold text-white">---</span></div>
+            </div>
+            <p class="text-slate-400 text-xs md:text-sm mb-3">🌍 আপনার পছন্দের Country বা Range সিলেক্ট করুন:</p>
+            <div id="countryGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-4"></div>
+          </div>
+          <div id="step3View" class="hidden">
+            <div class="flex items-center justify-between mb-3">
+              <button onclick="backToServices()" class="back-btn"><i class="fa-solid fa-arrow-left text-[10px]"></i><span>Services</span></button>
+              <div class="flex items-center gap-2 text-xs">
+                <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-2.5 font-mono text-cyan-400"><span id="selectedServiceTitle2" class="font-bold text-white">---</span></div>
+                <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-2.5 font-mono text-emerald-400">Range: <span id="selectedRangeTitle" class="font-bold text-white">---</span></div>
+              </div>
+            </div>
+            <div class="border-t border-slate-800/80 pt-4 mt-1 space-y-3">
+              <div class="flex flex-wrap items-center justify-center gap-4 text-xs text-slate-300">
+                <label class="flex items-center space-x-2 cursor-pointer"><input type="checkbox" id="removePlusToggle" onchange="refreshNumberFormat()" class="rounded bg-slate-950 border-slate-700 text-cyan-500 focus:ring-0"><span>Remove (+) Prefix</span></label>
+                <label class="flex items-center space-x-2 cursor-pointer"><input type="checkbox" id="otpSoundToggle" checked class="rounded bg-slate-950 border-slate-700 text-emerald-500 focus:ring-0"><span>OTP Sound Alert</span></label>
+              </div>
+              <div class="flex flex-col sm:flex-row gap-2.5 justify-center items-center">
+                <input type="text" id="rangeInput" value="99677XXX" placeholder="e.g. 99677XXX" class="bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-cyan-500 w-full sm:w-52 text-center font-mono uppercase tracking-wider text-xs shadow-inner">
+                <button onclick="getVirtualNumber()" class="w-full sm:w-auto bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-semibold px-5 py-2.5 rounded-xl transition shadow-lg shadow-cyan-500/20 flex items-center justify-center space-x-2 cursor-pointer active:scale-95 text-xs"><i class="fa-solid fa-phone-alt"></i><span>নাম্বার নিন (Get Number)</span></button>
+              </div>
+              <div class="flex flex-wrap justify-center gap-1.5 pt-1">
+                <span class="text-[10px] text-slate-500 mr-1">Quick ranges:</span>
+                <span class="range-pill" onclick="document.getElementById('rangeInput').value='99677XXX'">99677XXX</span>
+                <span class="range-pill" onclick="document.getElementById('rangeInput').value='4477XXXX'">4477XXXX</span>
+                <span class="range-pill" onclick="document.getElementById('rangeInput').value='23480XXXX'">23480XXXX</span>
+                <span class="range-pill" onclick="document.getElementById('rangeInput').value='6289XXXX'">6289XXXX</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="resultCard" class="hidden bg-slate-900/90 border border-slate-800 rounded-2xl p-5 md:p-6 shadow-xl transition-all duration-300 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-800">
+          <div class="flex items-center space-x-3">
+            <span id="countryFlag" class="text-3xl">🌍</span>
+            <div><h3 class="font-semibold text-white text-base" id="countryName">Unknown Country</h3><p class="text-xs text-slate-400">Operator: <span id="operatorName" class="text-cyan-400 font-mono">---</span> | Range: <span id="displayRange" class="font-mono text-cyan-400">---</span></p></div>
+          </div>
+          <div class="flex items-center space-x-2">
+            <span class="bg-slate-800/90 text-cyan-300 border border-slate-700 px-2.5 py-1.5 rounded-full text-xs font-mono flex items-center space-x-1"><i class="fa-regular fa-hourglass-half text-[10px] text-cyan-400"></i><span id="activeCountdownText">12:00</span></span>
+            <span class="bg-amber-500/10 text-amber-400 border border-amber-500/20 px-3 py-1.5 rounded-full text-xs font-medium flex items-center space-x-1.5" id="statusBadge"><i class="fa-solid fa-clock-rotate-left animate-spin text-[10px]"></i><span>Waiting...</span></span>
+          </div>
+        </div>
+        <div>
+          <label class="block text-[11px] uppercase tracking-wider text-slate-400 mb-1.5 font-medium">Active Virtual Number</label>
+          <div class="flex items-center justify-between bg-slate-950 border border-slate-800 rounded-xl p-3.5 shadow-inner">
+            <span id="phoneNumber" class="text-xl md:text-2xl font-mono font-bold text-cyan-400 tracking-wider">+---</span>
+            <button id="copyBtn" onclick="copyTextValue(document.getElementById('phoneNumber').innerText, this)" class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-3.5 py-2 rounded-lg text-xs font-medium transition flex items-center space-x-1.5 cursor-pointer active:scale-95 shadow-sm"><i class="fa-regular fa-copy"></i><span>কপি করুন</span></button>
+          </div>
+        </div>
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="block text-[11px] uppercase tracking-wider text-slate-400 font-medium">Received OTP / SMS Content</label>
+            <button id="copyOtpCodeBtn" onclick="copyExtractedOtpCode(this)" class="hidden bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold transition flex items-center space-x-1 cursor-pointer active:scale-95"><i class="fa-solid fa-key text-[10px]"></i><span id="copyOtpCodeLabel">Copy OTP Code</span></button>
+          </div>
+          <div id="otpBoxContainer" class="bg-slate-950 border border-slate-800 rounded-xl p-4 min-h-[95px] flex items-center justify-center text-center shadow-inner transition-all"><p id="otpResult" class="text-slate-300 font-mono text-sm leading-relaxed">⏳ Please Wait for code...</p></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAGE 2: HISTORY -->
+    <div id="pageHistory" class="page-view space-y-5">
+      <div id="sessionHistorySection" class="bg-slate-900/70 border border-slate-800 rounded-2xl p-5 shadow-xl">
+        <div class="flex items-center justify-between mb-3 pb-2 border-b border-slate-800/80">
+          <div class="flex items-center space-x-2"><i class="fa-solid fa-clock-rotate-left text-cyan-400 text-sm"></i><h3 class="font-semibold text-white text-sm">My Allocated Numbers</h3></div>
+          <button onclick="clearSessionHistory()" class="text-[11px] text-rose-400 hover:text-rose-300 font-mono cursor-pointer"><i class="fa-solid fa-trash-can mr-1"></i> Clear</button>
+        </div>
+        <div id="sessionHistoryList" class="space-y-2.5 max-h-[500px] overflow-y-auto pr-1"><p class="text-slate-500 text-xs text-center py-6 font-mono">এখনও কোনো নাম্বার নেওয়া হয়নি।</p></div>
+      </div>
+    </div>
+
+    <!-- PAGE 3: CONSOLE -->
+    <div id="pageConsole" class="page-view space-y-5">
+      <div id="liveConsoleSection" class="bg-slate-900/60 border border-slate-800 rounded-2xl p-5 shadow-xl">
+        <div class="flex items-center justify-between mb-3 pb-2 border-b border-slate-800/80">
+          <div class="flex items-center space-x-2"><i class="fa-solid fa-terminal text-cyan-400 text-sm"></i><h3 class="font-semibold text-white text-sm">Live System Console Feed</h3></div>
+          <span class="text-[10px] bg-slate-800 text-cyan-300 px-2.5 py-1 rounded-md font-mono">Real-time</span>
+        </div>
+        <div id="liveConsoleBox" class="bg-slate-950 border border-slate-800/80 rounded-xl p-3 h-[500px] overflow-y-auto font-mono text-xs space-y-2 text-slate-400 shadow-inner">
+          <p class="text-slate-500 text-center py-8">Connecting to live console stream...</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAGE 4: DEPOSIT -->
+    <div id="pageDeposit" class="page-view space-y-5">
+      <div id="depositAuthBanner" class="hidden bg-rose-500/10 border border-rose-500/30 rounded-2xl p-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 text-xs">
+        <div class="flex items-center space-x-2.5 text-rose-200"><i class="fa-solid fa-lock text-rose-400 text-sm shrink-0"></i><span>ডিপোজিট করতে আগে <strong>Login</strong> করুন।</span></div>
+        <button onclick="openAuthModal('login')" class="bg-gradient-to-r from-cyan-500 to-blue-600 text-white font-semibold px-3.5 py-1.5 rounded-xl transition cursor-pointer shrink-0 self-start sm:self-auto">Login Now</button>
+      </div>
+
+      <div id="depositMainWrap" class="bg-slate-900/70 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4">
+        <h3 class="font-semibold text-white text-sm pb-2 border-b border-slate-800">Add Coins (Deposit)</h3>
+        <div id="depositFormArea">
+          <p class="text-xs text-slate-400 mb-3">টাকা পাঠানোর জন্য নিচের যেকোনো একটি মাধ্যম বেছে নিন:</p>
+          <div id="depositMethodsGrid" class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-4"></div>
+          <div id="depositForm" class="hidden bg-slate-950 p-4 rounded-xl border border-slate-800 space-y-3">
+            <div class="bg-slate-900 p-3 rounded-lg text-xs text-slate-300 border border-slate-700 text-center">
+              <p class="mb-1">অনুগ্রহ করে নিচের নাম্বারে <strong>Send Money</strong> করুন:</p>
+              <p id="depositDisplayNumber" class="text-lg font-mono font-bold text-emerald-400 tracking-wider">017XXXXXXXX</p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div><label class="block text-slate-400 mb-1 text-xs">Amount (BDT)</label><input type="number" id="depositAmountInput" placeholder="Enter amount" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white text-sm"></div>
+              <div><label class="block text-slate-400 mb-1 text-xs">TrxID</label><input type="text" id="depositTrxInput" placeholder="Enter TrxID" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white text-sm font-mono"></div>
+            </div>
+            <button onclick="submitDepositRequest(this)" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-2.5 rounded-xl text-sm transition active:scale-95"><i class="fa-solid fa-paper-plane mr-1"></i> Submit Request</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="depositHistorySection" class="bg-slate-900/70 border border-slate-800 rounded-2xl p-5 shadow-xl">
+        <h3 class="font-semibold text-white text-sm pb-2 border-b border-slate-800 mb-3">My Deposit History</h3>
+        <div id="depositHistoryList" class="space-y-2 max-h-60 overflow-y-auto pr-1">
+          <p class="text-slate-500 text-xs text-center py-6 font-mono">No deposit history.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- PAGE 5: MENU -->
+    <div id="pageMenu" class="page-view space-y-5">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-2xl space-y-4">
+        <div class="flex items-center space-x-2.5 pb-3 border-b border-slate-800">
+          <div class="bg-cyan-500/15 text-cyan-400 p-2.5 rounded-xl border border-cyan-500/25"><i class="fa-solid fa-code text-base"></i></div>
+          <div><h3 class="font-bold text-white text-base">Developer & Support</h3><p class="text-[11px] text-slate-400" id="supportBrandName">MI TEAM Support</p></div>
+        </div>
+        <div class="space-y-2.5">
+          <a id="devTelegramLink" href="#" target="_blank" rel="noopener" class="bg-sky-500/10 hover:bg-sky-500/20 border border-sky-500/25 rounded-xl p-3.5 flex items-center justify-between transition group">
+            <div class="flex items-center space-x-3">
+              <div class="bg-sky-500/20 text-sky-400 w-9 h-9 rounded-lg flex items-center justify-center text-lg"><i class="fa-brands fa-telegram"></i></div>
+              <div><p class="text-xs font-bold text-white">Telegram</p><p id="devTelegramLabel" class="text-[11px] font-mono text-sky-400">@miteamofficial</p></div>
+            </div>
+            <i class="fa-solid fa-arrow-up-right-from-square text-xs text-sky-400"></i>
+          </a>
+          <a id="devWhatsappLink" href="#" target="_blank" rel="noopener" class="bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/25 rounded-xl p-3.5 flex items-center justify-between transition group">
+            <div class="flex items-center space-x-3">
+              <div class="bg-emerald-500/20 text-emerald-400 w-9 h-9 rounded-lg flex items-center justify-center text-lg"><i class="fa-brands fa-whatsapp"></i></div>
+              <div><p class="text-xs font-bold text-white">WhatsApp</p><p id="devWhatsappLabel" class="text-[11px] font-mono text-emerald-400">+880 1700-000000</p></div>
+            </div>
+            <i class="fa-solid fa-arrow-up-right-from-square text-xs text-emerald-400"></i>
+          </a>
+        </div>
+        <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-3.5 text-xs text-slate-300 leading-relaxed mt-4">
+          <p class="font-semibold text-cyan-400 mb-1">How to Use</p>
+          <p class="text-slate-400 mb-2">১. রেজিস্ট্রেশন করুন।</p>
+          <p class="text-slate-400 mb-2">২. সার্ভিস ও রেঞ্জ সিলেক্ট করুন। ওটিপি সফলভাবে আসলেই কেবল কয়েন কাটা হবে।</p>
+          <p class="text-slate-400">৩. কয়েন না থাকলে Deposit থেকে কয়েন যোগ করুন।</p>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <footer class="border-t border-slate-800 bg-slate-900/50 py-4 text-center text-xs text-slate-500 space-y-1">
+    <p>Powered by <span id="footerBrandName">MI TEAM</span> &bull; All rights reserved &copy; <span id="footerYear">2026</span></p>
+  </footer>
+
+  <!-- BOTTOM NAV -->
+  <nav class="bottom-nav">
+    <a href="#" onclick="switchPage('Numbers'); return false;" class="bottom-nav-item active" id="navBtnNumbers"><i class="fa-solid fa-phone-alt"></i><span>Numbers</span></a>
+    <a href="#" onclick="switchPage('History'); return false;" class="bottom-nav-item" id="navBtnHistory"><i class="fa-solid fa-clock-rotate-left"></i><span>History</span></a>
+    <a href="#" onclick="switchPage('Console'); return false;" class="bottom-nav-item" id="navBtnConsole"><i class="fa-solid fa-terminal"></i><span>Console</span></a>
+    <a href="#" onclick="switchPage('Deposit'); return false;" class="bottom-nav-item" id="navBtnDeposit"><i class="fa-solid fa-money-bill-transfer"></i><span>Deposit</span></a>
+    <a href="#" onclick="switchPage('Menu'); return false;" class="bottom-nav-item" id="navBtnMenu"><i class="fa-solid fa-bars"></i><span>Menu</span></a>
+  </nav>
+
+  <!-- AUTH MODAL -->
+  <div id="authModal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+        <div><h3 id="authModalTitle" class="font-bold text-white text-base">Create Account</h3><p class="text-[11px] text-slate-400">নাম্বার নিতে হলে আগে রেজিস্ট্রেশন বা লগইন করুন</p></div>
+        <button onclick="closeAuthModal()" class="text-slate-400 hover:text-white bg-slate-800 hover:bg-slate-700 w-8 h-8 rounded-lg flex items-center justify-center cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="grid grid-cols-2 gap-2 bg-slate-950 p-1 rounded-xl border border-slate-800 text-xs font-semibold">
+        <button id="tabRegisterBtn" onclick="switchAuthTab('register')" class="tab-active py-2 rounded-lg cursor-pointer bg-cyan-500/20 text-cyan-400">Register</button>
+        <button id="tabLoginBtn" onclick="switchAuthTab('login')" class="tab-inactive py-2 rounded-lg cursor-pointer text-slate-400">Login</button>
+      </div>
+      <form id="authForm" onsubmit="handleAuthSubmit(event)" class="space-y-3 text-xs">
+        <div id="registerNameField"><label class="block text-slate-400 mb-1">Full Name</label><input type="text" id="authFullName" placeholder="Enter your name" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-cyan-500"></div>
+        <div><label class="block text-slate-400 mb-1">Username / Email</label><input type="text" id="authUsername" required placeholder="Enter your email" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-cyan-500 font-mono"></div>
+        <div><label class="block text-slate-400 mb-1">Password</label><input type="password" id="authPassword" required placeholder="Enter your password" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-white focus:outline-none focus:border-cyan-500 font-mono"></div>
+        <p id="authFeedbackMsg" class="text-[11px] font-mono hidden"></p>
+        <button type="submit" id="authSubmitBtn" class="w-full bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-semibold py-2.5 rounded-xl transition cursor-pointer active:scale-95">Register Account</button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // ============================================================
+    // CONFIG
+    // ============================================================
+    const FIREBASE_DB_URL = "https://iloveyou-3da2a-default-rtdb.firebaseio.com";
+    let API_KEY = "ME3P3WIGE98";
+    let BASE_URL = "https://api.2oo9.cloud/MXS47FLFX0U/tnevs/@public/api";
+    let NUMBER_COST = 10;
+    let REG_BONUS = 10;
+    let VALIDITY_MINUTES = 12;
+    let serviceIcons = {};
+    let depositConfig = {};
+    let branding = { title: "MI TEAM", subtitle: "Virtual Number & OTP Panel", logo: "", supportName: "MI TEAM Support" };
+
+    let currentCleanNumber = "";
+    let extractedOtpCode = "";
+    let otpInterval = null;
+    let countdownInterval = null;
+    let remainingSeconds = VALIDITY_MINUTES * 60;
+    let lastConsoleId = 0;
+    let globalServicesData = [];
+    let sessionNumbers = [];
+    let authMode = "register";
+    let currentSessionUser = null;
+    let pendingNumberCharge = false;
+    let selectedDepositMethod = null;
+    let activeRequestId = 0;
+
+    // ============================================================
+    // HELPER: Universal API fetch with CORS fallback
+    // ============================================================
+    async function apiFetch(path, options = {}) {
+      const url = `${BASE_URL}${path}`;
+      const headers = {
+        "mauthapi": API_KEY,
+        ...(options.headers || {})
+      };
+      const opts = { ...options, headers, mode: "cors" };
+
+      // Try direct fetch first
+      try {
+        const res = await fetch(url, opts);
+        if (res.ok) {
+          const text = await res.text();
+          try { return JSON.parse(text); } catch (e) { return { raw: text }; }
+        }
+        throw new Error("HTTP " + res.status);
+      } catch (directErr) {
+        console.warn("Direct fetch failed:", directErr.message, "→ trying CORS proxy...");
+        // Fallback to public CORS proxy
+        const proxyUrl = `https://corsproxy.io/?url=${encodeURIComponent(url)}`;
+        try {
+          const res2 = await fetch(proxyUrl, {
+            method: opts.method || "GET",
+            headers: { ...headers, "Content-Type": "application/json" },
+            body: opts.body
+          });
+          const text2 = await res2.text();
+          try { return JSON.parse(text2); } catch (e) { return { raw: text2 }; }
+        } catch (proxyErr) {
+          console.error("CORS proxy also failed:", proxyErr);
+          throw proxyErr;
+        }
+      }
+    }
+
+    // ============================================================
+    // PAGE NAV
+    // ============================================================
+    function switchPage(pageName) {
+      document.querySelectorAll('.page-view').forEach(p => p.classList.remove('active'));
+      document.getElementById('page' + pageName).classList.add('active');
+      document.querySelectorAll('.bottom-nav-item').forEach(n => n.classList.remove('active'));
+      const btnId = 'navBtn' + pageName;
+      if(document.getElementById(btnId)) document.getElementById(btnId).classList.add('active');
+      if (pageName === 'Deposit') loadDepositPage();
+      if (pageName === 'Menu') syncContactConfig();
+      if (pageName === 'Console') fetchLiveConsole(true);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    // ============================================================
+    // BRANDING SYNC
+    // ============================================================
+    function applyBranding() {
+      const t = branding.title || "MI TEAM";
+      document.getElementById('pageTitle').innerText = `${t} · OTP Panel`;
+      document.getElementById('splashTitle').innerText = t;
+      document.getElementById('splashSubtitle').innerText = branding.subtitle || "Virtual Number & OTP Panel";
+      document.getElementById('welcomeBrandName').innerText = t;
+      document.getElementById('headerTitle').innerHTML = `${t} <span class="text-cyan-400 font-normal text-xs sm:text-sm">| OTP Panel</span>`;
+      document.getElementById('footerBrandName').innerText = t;
+      document.getElementById('footerYear').innerText = new Date().getFullYear();
+      document.getElementById('supportBrandName').innerText = branding.supportName || `${t} Support`;
+
+      const setLogo = (iconEl, imgEl, wrapEl) => {
+        if (branding.logo) {
+          if (imgEl) { imgEl.src = branding.logo; imgEl.classList.remove('hidden'); }
+          if (iconEl) iconEl.classList.add('hidden');
+          if (wrapEl) { wrapEl.classList.remove('bg-cyan-500/10','text-cyan-400','border-cyan-500/20','border-cyan-500/30'); }
+        } else {
+          if (imgEl) imgEl.classList.add('hidden');
+          if (iconEl) iconEl.classList.remove('hidden');
+        }
+      };
+      setLogo(document.getElementById('splashIcon'), document.getElementById('splashLogoImg'), document.getElementById('splashLogoWrap'));
+      setLogo(document.getElementById('headerIcon'), document.getElementById('headerLogoImg'), document.getElementById('headerLogoWrap'));
+
+      if (branding.logo) {
+        document.getElementById('dynamicFavicon').href = branding.logo;
+      }
+    }
+
+    async function loadBranding() {
+      try {
+        const res = await fetch(`${FIREBASE_DB_URL}/admin_config/branding.json`);
+        const data = await res.json();
+        if (data) {
+          if (data.title) branding.title = data.title;
+          if (data.subtitle) branding.subtitle = data.subtitle;
+          if (data.logo) branding.logo = data.logo;
+          if (data.supportName) branding.supportName = data.supportName;
+        }
+      } catch(e) {}
+      applyBranding();
+    }
+
+    // ============================================================
+    // CONFIG LOAD
+    // ============================================================
+    async function loadSystemConfig() {
+      try {
+        const settRes = await fetch(`${FIREBASE_DB_URL}/admin_config/settings.json`);
+        const settings = await settRes.json();
+        if (settings) {
+          if (settings.apiUrl) BASE_URL = settings.apiUrl;
+          if (settings.apiKey) API_KEY = settings.apiKey;
+          if (settings.numberCost) NUMBER_COST = Number(settings.numberCost);
+          if (settings.regBonus) REG_BONUS = Number(settings.regBonus);
+          if (settings.validity) { VALIDITY_MINUTES = Number(settings.validity); remainingSeconds = VALIDITY_MINUTES * 60; }
+        }
+        const iconRes = await fetch(`${FIREBASE_DB_URL}/service_icons.json`);
+        const icons = await iconRes.json();
+        if (icons) Object.keys(icons).forEach(k => { serviceIcons[k.toLowerCase().trim()] = icons[k]; });
+        const depRes = await fetch(`${FIREBASE_DB_URL}/deposit_config.json`);
+        depositConfig = await depRes.json() || {};
+        document.getElementById('welcomeCoinText').innerText = `${REG_BONUS} free coins`;
+      } catch (e) { console.error("Config load error:", e); }
+    }
+
+    window.addEventListener('load', async () => {
+      await Promise.all([loadSystemConfig(), loadBranding()]);
+      setTimeout(() => {
+        document.getElementById('splashScreen').classList.add('hidden');
+        if (!currentSessionUser) document.getElementById('welcomeModal').classList.remove('hidden');
+      }, 1600);
+    });
+
+    function closeWelcomeModal() { document.getElementById('welcomeModal').classList.add('hidden'); }
+
+    // ============================================================
+    // AUDIO
+    // ============================================================
+    function playOtpAlertSound() {
+      const toggle = document.getElementById("otpSoundToggle");
+      if (toggle && !toggle.checked) return;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        [587.33, 880].forEach((freq, idx) => {
+          const osc = ctx.createOscillator(); const gain = ctx.createGain();
+          osc.type = "sine"; osc.frequency.setValueAtTime(freq, ctx.currentTime + idx * 0.14);
+          gain.gain.setValueAtTime(0.001, ctx.currentTime + idx * 0.14);
+          gain.gain.exponentialRampToValueAtTime(0.16, ctx.currentTime + idx * 0.14 + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + idx * 0.14 + 0.35);
+          osc.connect(gain); gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + idx * 0.14); osc.stop(ctx.currentTime + idx * 0.14 + 0.36);
+        });
+      } catch (e) {}
+    }
+
+    function extractOtpDigits(text) {
+      if (!text) return "";
+      const match = String(text).match(/\b(\d{4,8})\b/);
+      return match ? match[1] : "";
+    }
+
+    function copyExtractedOtpCode(btn) {
+      if (!extractedOtpCode) return alert("কপি করার মতো কোনো ওটিপি কোড পাওয়া যায়নি!");
+      copyTextValue(extractedOtpCode, btn);
+    }
+
+    // ============================================================
+    // COUNTDOWN
+    // ============================================================
+    function startNumberCountdown() {
+      if (countdownInterval) clearInterval(countdownInterval);
+      remainingSeconds = VALIDITY_MINUTES * 60;
+      renderCountdownText();
+      countdownInterval = setInterval(() => {
+        remainingSeconds--;
+        if (remainingSeconds <= 0) {
+          remainingSeconds = 0; renderCountdownText(); clearInterval(countdownInterval);
+          if (otpInterval) { clearInterval(otpInterval); otpInterval = null; }
+          const badge = document.getElementById("statusBadge");
+          if (badge && badge.innerText.includes("Waiting")) {
+            badge.className = "bg-rose-500/15 text-rose-400 border border-rose-500/25 px-3 py-1.5 rounded-full text-xs font-medium flex items-center space-x-1.5";
+            badge.innerHTML = `<i class="fa-solid fa-clock"></i><span>Expired</span>`;
+          }
+          if (pendingNumberCharge) {
+            pendingNumberCharge = false;
+            const el = document.getElementById("otpResult");
+            if (el && el.innerText.includes("Waiting")) el.innerText = "⌛ নাম্বারের সময় শেষ, কোনো ওটিপি আসেনি। কয়েন কাটা হয়নি।";
+          }
+          return;
+        }
+        renderCountdownText();
+      }, 1000);
+    }
+
+    function renderCountdownText() {
+      const mins = Math.floor(remainingSeconds / 60);
+      const secs = remainingSeconds % 60;
+      const el = document.getElementById("activeCountdownText");
+      if (el) el.innerText = `${String(mins).padStart(2,"0")}:${String(secs).padStart(2,"0")}`;
+    }
+
+    // ============================================================
+    // COINS
+    // ============================================================
+    function updateCoinUI() {
+      const coins = currentSessionUser ? currentSessionUser.coins || 0 : 0;
+      const h = document.getElementById('headerCoinCount');
+      const s = document.getElementById('stripCoinCount');
+      if (h) h.innerText = coins;
+      if (s) s.innerText = coins;
+      document.getElementById('coinBadgeHeader').classList.toggle('hidden', !currentSessionUser);
+    }
+
+    async function syncCoinsToFirebase() {
+      if (!currentSessionUser || !currentSessionUser.key) return;
+      try {
+        await fetch(`${FIREBASE_DB_URL}/users/${currentSessionUser.key}.json`, {
+          method: "PATCH", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ coins: currentSessionUser.coins || 0 })
+        });
+      } catch (e) {}
+    }
+
+    // ============================================================
+    // AUTH
+    // ============================================================
+    function isUserRegisteredOrLoggedIn() { return Boolean(currentSessionUser && currentSessionUser.key); }
+
+    async function checkLatestUserBlockedStatus() {
+      if (!isUserRegisteredOrLoggedIn()) return false;
+      try {
+        const res = await fetch(`${FIREBASE_DB_URL}/users/${currentSessionUser.key}.json`);
+        const data = await res.json();
+        if (data && String(data.status || "").toLowerCase() === "blocked") { currentSessionUser.status = "blocked"; return true; }
+        if (data && data.coins !== undefined) { currentSessionUser.coins = Number(data.coins) || 0; updateCoinUI(); }
+      } catch (e) {}
+      return false;
+    }
+
+    async function requireAccountBeforeNumberAction() {
+      if (!isUserRegisteredOrLoggedIn()) {
+        openAuthModal("register");
+        showAuthFeedback("নাম্বার নিতে হলে আগে অ্যাকাউন্ট Register অথবা Login করতে হবে।", true);
+        return false;
+      }
+      if (await checkLatestUserBlockedStatus()) { alert("আপনার অ্যাকাউন্টটি ব্লক করা হয়েছে।"); return false; }
+      return true;
+    }
+
+    function updateGuestLockUI() {
+      const loggedIn = isUserRegisteredOrLoggedIn();
+      document.getElementById("guestLockBanner").classList.toggle("hidden", loggedIn);
+      document.getElementById("userStatusBar").classList.toggle("hidden", !loggedIn);
+      document.getElementById("coinBadgeHeader").classList.toggle("hidden", !loggedIn);
+      if (loggedIn) {
+        document.getElementById("authHeaderLabel").innerText = currentSessionUser.name || currentSessionUser.username;
+        document.getElementById("loggedInUserName").innerText = currentSessionUser.name || currentSessionUser.username;
+        updateCoinUI();
+      } else {
+        document.getElementById("authHeaderLabel").innerText = "Register / Login";
+      }
+    }
+
+    function openAuthModal(tab = "register") {
+      switchAuthTab(tab);
+      document.getElementById("authFeedbackMsg").classList.add("hidden");
+      document.getElementById("authModal").classList.remove("hidden");
+    }
+    function closeAuthModal() { document.getElementById("authModal").classList.add("hidden"); }
+
+    function switchAuthTab(mode) {
+      authMode = mode; const isReg = mode === "register";
+      document.getElementById("registerNameField").classList.toggle("hidden", !isReg);
+      document.getElementById("authModalTitle").innerText = isReg ? "Create Account" : "Account Login";
+      document.getElementById("authSubmitBtn").innerText = isReg ? "Register Account" : "Login Now";
+      document.getElementById("tabRegisterBtn").className = isReg ? "bg-cyan-500/20 text-cyan-400 py-2 rounded-lg cursor-pointer" : "text-slate-400 py-2 rounded-lg cursor-pointer";
+      document.getElementById("tabLoginBtn").className = !isReg ? "bg-cyan-500/20 text-cyan-400 py-2 rounded-lg cursor-pointer" : "text-slate-400 py-2 rounded-lg cursor-pointer";
+    }
+
+    function showAuthFeedback(msg, isError = true) {
+      const el = document.getElementById("authFeedbackMsg"); el.innerText = msg;
+      el.className = `text-[11px] font-mono ${isError ? "text-rose-400" : "text-emerald-400"}`;
+      el.classList.remove("hidden");
+    }
+
+    function setLoggedInUserState(userObj) {
+      currentSessionUser = userObj;
+      localStorage.setItem("miteam_user_session", JSON.stringify(userObj));
+      updateGuestLockUI();
+    }
+
+    function logoutUser() {
+      currentSessionUser = null;
+      localStorage.removeItem("miteam_user_session");
+      updateGuestLockUI();
+      switchPage('Numbers');
+    }
+
+    async function handleAuthSubmit(event) {
+      event.preventDefault();
+      const rawId = document.getElementById("authUsername").value.trim();
+      const password = document.getElementById("authPassword").value.trim();
+      const fullName = document.getElementById("authFullName").value.trim();
+      if (!rawId || !password) return showAuthFeedback("ইউজারনেম এবং পাসওয়ার্ড দিন।", true);
+      if (authMode === "register" && !fullName) return showAuthFeedback("পূর্ণ নাম লিখুন।", true);
+
+      const userKey = rawId.toLowerCase().replace(/[.#$\[\]\/@]/g, "_");
+      const btn = document.getElementById("authSubmitBtn");
+      btn.disabled = true; btn.innerText = "Processing...";
+
+      try {
+        const res = await fetch(`${FIREBASE_DB_URL}/users/${userKey}.json`);
+        const existing = await res.json();
+        const now = Date.now();
+
+        if (authMode === "register") {
+          if (existing) { showAuthFeedback("অ্যাকাউন্ট আছে। Login করুন।", true); return; }
+          const payload = { username: rawId, name: fullName, password: password, createdAt: now, lastActive: now, loginCount: 1, status: "active", coins: REG_BONUS };
+          await fetch(`${FIREBASE_DB_URL}/users/${userKey}.json`, { method: "PUT", headers: {"Content-Type":"application/json"}, body: JSON.stringify(payload) });
+          setLoggedInUserState({ key: userKey, username: rawId, name: fullName, status: "active", coins: REG_BONUS });
+          showAuthFeedback("সফলভাবে রেজিস্টার হয়েছে!", false);
+          setTimeout(() => { closeAuthModal(); }, 800);
+        } else {
+          if (!existing || String(existing.password) !== String(password)) { showAuthFeedback("ভুল পাসওয়ার্ড!", true); return; }
+          if (String(existing.status).toLowerCase() === "blocked") { showAuthFeedback("অ্যাকাউন্ট ব্লকড।", true); return; }
+          const coins = Number(existing.coins) || 0;
+          await fetch(`${FIREBASE_DB_URL}/users/${userKey}.json`, { method: "PATCH", headers: {"Content-Type":"application/json"}, body: JSON.stringify({ lastActive: now, loginCount: (existing.loginCount || 0) + 1 }) });
+          setLoggedInUserState({ key: userKey, username: existing.username || rawId, name: existing.name || rawId, status: existing.status || "active", coins: coins });
+          showAuthFeedback("সফলভাবে লগইন হয়েছে!", false);
+          setTimeout(() => { closeAuthModal(); }, 600);
+        }
+      } catch (err) {
+        showAuthFeedback("সার্ভার সমস্যা।", true);
+      } finally {
+        btn.disabled = false;
+        btn.innerText = authMode === "register" ? "Register Account" : "Login Now";
+      }
+    }
+
+    function restoreSavedSession() {
+      try {
+        const raw = localStorage.getItem("miteam_user_session");
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.key) {
+            currentSessionUser = parsed;
+            fetch(`${FIREBASE_DB_URL}/users/${parsed.key}.json`).then(r => r.json()).then(data => {
+              if (data && data.coins !== undefined) {
+                currentSessionUser.coins = Number(data.coins) || 0;
+                updateCoinUI();
+                localStorage.setItem("miteam_user_session", JSON.stringify(currentSessionUser));
+              }
+            }).catch(() => {});
+          }
+        }
+      } catch (e) {}
+      updateGuestLockUI();
+    }
+
+    // ============================================================
+    // SERVICES — with multiple response structure support
+    // ============================================================
+    async function fetchLiveServices() {
+      try {
+        const json = await apiFetch("/liveaccess", { method: "GET" });
+        const grid = document.getElementById("serviceGrid");
+
+        // Support multiple response shapes
+        let servicesArr = [];
+        if (json) {
+          if (Array.isArray(json.services)) servicesArr = json.services;
+          else if (Array.isArray(json.data)) servicesArr = json.data;
+          else if (json.data && Array.isArray(json.data.services)) servicesArr = json.data.services;
+          else if (json.data && Array.isArray(json.data.apps)) servicesArr = json.data.apps;
+          else if (Array.isArray(json)) servicesArr = json;
+        }
+
+        if (servicesArr.length > 0) {
+          globalServicesData = servicesArr;
+          grid.innerHTML = "";
+          const defaultIcons = { "whatsapp": "fa-brands fa-whatsapp text-emerald-400", "telegram": "fa-brands fa-telegram text-sky-400", "facebook": "fa-brands fa-facebook text-blue-500", "instagram": "fa-brands fa-instagram text-pink-400", "imo": "fa-solid fa-video text-cyan-400", "tiktok": "fa-brands fa-tiktok text-white", "paypal": "fa-brands fa-paypal text-blue-400" };
+
+          servicesArr.forEach((srv, index) => {
+            const sid = srv.sid || srv.name || srv.id || srv.service || "Unknown";
+            const ranges = srv.ranges || srv.countries || srv.operators || [];
+            if (ranges.length > 0) {
+              const lookupKey = String(sid).toLowerCase().trim();
+              let iconHtml;
+              if (serviceIcons[lookupKey]) {
+                iconHtml = `<img src="${serviceIcons[lookupKey]}" class="service-icon-img" alt="${sid}">`;
+              } else {
+                iconHtml = `<i class="${defaultIcons[lookupKey] || 'fa-solid fa-rocket text-cyan-400'} text-base"></i>`;
+              }
+              const btn = document.createElement("button");
+              btn.onclick = () => openServiceCountries(index);
+              btn.className = "bg-slate-800 hover:bg-slate-700/80 border border-slate-700/80 p-3 rounded-xl text-left transition flex items-center justify-between cursor-pointer active:scale-95 shadow-sm";
+              btn.innerHTML = `<div class="flex items-center space-x-2.5 truncate">${iconHtml}<span class="text-slate-200 text-xs font-bold truncate">${sid}</span></div><span class="bg-slate-900 text-cyan-400 text-[10px] font-mono px-2 py-0.5 rounded border border-slate-700">${ranges.length}</span>`;
+              grid.appendChild(btn);
+            }
+          });
+          if (grid.children.length === 0) grid.innerHTML = `<div class="text-slate-400 text-xs text-center col-span-full py-2">স্টক নেই।</div>`;
+        } else {
+          grid.innerHTML = `<div class="text-slate-400 text-xs text-center col-span-full py-2">স্টক নেই।</div>`;
+        }
+      } catch (e) {
+        console.error("Service load failed:", e);
+        document.getElementById("serviceGrid").innerHTML = `<div class="text-rose-400 text-xs text-center col-span-full py-2">সার্ভিস লোড ব্যর্থ। API চেক করুন।</div>`;
+      }
+    }
+
+    function manualRefreshStock() {
+      const icon = document.getElementById("refreshStockIcon");
+      icon.classList.add("animate-spin");
+      fetchLiveServices().finally(() => setTimeout(() => icon.classList.remove("animate-spin"), 800));
+    }
+
+    function openServiceCountries(index) {
+      if (!requireAccountBeforeNumberAction()) return;
+      const srv = globalServicesData[index];
+      if (!srv) return;
+      const sid = srv.sid || srv.name || srv.id || srv.service || "Unknown";
+      document.getElementById("selectedServiceTitle").innerText = sid;
+      document.getElementById("selectedServiceTitle2").innerText = sid;
+      const countryGrid = document.getElementById("countryGrid");
+      countryGrid.innerHTML = "";
+      const ranges = srv.ranges || srv.countries || srv.operators || [];
+      ranges.forEach(range => {
+        const rangeVal = typeof range === "string" ? range : (range.range || range.code || range.value || JSON.stringify(range));
+        const btn = document.createElement("button");
+        btn.onclick = () => {
+          document.getElementById("rangeInput").value = rangeVal;
+          document.getElementById("selectedRangeTitle").innerText = rangeVal;
+          showStep(3);
+        };
+        btn.className = "bg-slate-800 hover:bg-slate-700 border border-slate-700 p-2.5 rounded-xl text-left transition flex items-center justify-between cursor-pointer active:scale-95 text-xs font-mono text-cyan-300";
+        btn.innerHTML = `<div class="flex items-center space-x-2"><span>🌐</span><span class="font-bold text-white">Range: ${rangeVal}</span></div><span class="bg-cyan-500/10 text-cyan-400 px-2 py-0.5 rounded border border-cyan-500/20 text-[10px]">Get</span>`;
+        countryGrid.appendChild(btn);
+      });
+      showStep(2);
+    }
+
+    function setStep(step) {
+      const steps = [document.getElementById('navStep1'), document.getElementById('navStep2'), document.getElementById('navStep3')];
+      steps.forEach((el, i) => { el.classList.remove('active','completed'); if (i+1 < step) el.classList.add('completed'); if (i+1 === step) el.classList.add('active'); });
+    }
+    function showStep(step) {
+      document.getElementById('step1View').classList.toggle('hidden', step !== 1);
+      document.getElementById('step2View').classList.toggle('hidden', step !== 2);
+      document.getElementById('step3View').classList.toggle('hidden', step !== 3);
+      setStep(step);
+    }
+    function backToServices() { showStep(1); }
+
+    function getCountryInfo(countryName) {
+      if (!countryName) return { flag: '🌍' };
+      const c = String(countryName).toLowerCase();
+      if (c.includes('kyrgyzstan')) return { flag: '🇰🇬' };
+      if (c.includes('guinea')) return { flag: '🇬🇳' };
+      if (c.includes('nigeria')) return { flag: '🇳🇬' };
+      if (c.includes('bangladesh')) return { flag: '🇧🇩' };
+      if (c.includes('india')) return { flag: '🇮🇳' };
+      if (c.includes('pakistan')) return { flag: '🇵🇰' };
+      if (c.includes('usa') || c.includes('united states')) return { flag: '🇺🇸' };
+      if (c.includes('uk') || c.includes('united kingdom')) return { flag: '🇬🇧' };
+      if (c.includes('russia')) return { flag: '🇷🇺' };
+      if (c.includes('indonesia')) return { flag: '🇮🇩' };
+      if (c.includes('philippines')) return { flag: '🇵🇭' };
+      if (c.includes('vietnam')) return { flag: '🇻🇳' };
+      return { flag: '🌍' };
+    }
+
+    function refreshNumberFormat() {
+      const el = document.getElementById('phoneNumber');
+      if (!currentCleanNumber) return;
+      el.innerText = (document.getElementById('removePlusToggle').checked ? "" : "+") + currentCleanNumber;
+    }
+
+    // ============================================================
+    // GET VIRTUAL NUMBER
+    // ============================================================
+    async function getVirtualNumber() {
+      if (!await requireAccountBeforeNumberAction()) return;
+      if (!currentSessionUser || (currentSessionUser.coins || 0) < NUMBER_COST) {
+        return alert(`পর্যাপ্ত কয়েন নেই! ওটিপি সফলভাবে পেতে ${NUMBER_COST} কয়েন প্রয়োজন।`);
+      }
+      const rangeText = document.getElementById("rangeInput").value.trim().toUpperCase();
+      if (!rangeText) return alert("দয়া করে একটি সঠিক রেঞ্জ লিখুন");
+
+      if (otpInterval) { clearInterval(otpInterval); otpInterval = null; }
+      if (countdownInterval) { clearInterval(countdownInterval); countdownInterval = null; }
+
+      pendingNumberCharge = true;
+      extractedOtpCode = "";
+      activeRequestId++;
+      const myId = activeRequestId;
+
+      document.getElementById("copyOtpCodeBtn").classList.add("hidden");
+      document.getElementById("otpBoxContainer").className = "bg-slate-950 border border-slate-800 rounded-xl p-4 min-h-[95px] flex items-center justify-center text-center shadow-inner transition-all";
+      document.getElementById("resultCard").classList.remove("hidden");
+      document.getElementById("phoneNumber").innerText = "লোড হচ্ছে...";
+      document.getElementById("otpResult").innerText = "⏳ নাম্বার জেনারেট হচ্ছে...";
+      document.getElementById("displayRange").innerText = rangeText;
+
+      try {
+        const data = await apiFetch("/getnum", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ range: rangeText })
+        });
+
+        if (myId !== activeRequestId) return;
+
+        // Support multiple response shapes
+        let numData = null;
+        if (data) {
+          if (data.data && data.data.full_number) numData = data.data;
+          else if (data.full_number) numData = data;
+          else if (data.data && data.data.number) numData = { ...data.data, full_number: data.data.number };
+          else if (data.meta && data.meta.code === 200 && data.data) numData = data.data;
+        }
+
+        if (numData && (numData.full_number || numData.number)) {
+          currentCleanNumber = String(numData.full_number || numData.number).replace(/\D/g, '');
+          const country = numData.country || "International";
+          const cInfo = getCountryInfo(country);
+
+          document.getElementById("phoneNumber").innerText = (document.getElementById("removePlusToggle").checked ? "" : "+") + currentCleanNumber;
+          document.getElementById("countryFlag").innerText = cInfo.flag;
+          document.getElementById("countryName").innerText = country;
+          document.getElementById("operatorName").innerText = numData.operator || "Unknown";
+          document.getElementById("otpResult").innerHTML = "⏳ Please Waiting for code";
+
+          const badge = document.getElementById("statusBadge");
+          badge.className = "bg-amber-500/10 text-amber-400 border border-amber-500/20 px-3 py-1.5 rounded-full text-xs font-medium flex items-center space-x-1.5";
+          badge.innerHTML = `<i class="fa-solid fa-clock-rotate-left animate-spin text-[10px]"></i><span>Waiting...</span>`;
+
+          startNumberCountdown();
+          sessionNumbers.unshift({ cleanNum: currentCleanNumber, country: country, flag: cInfo.flag, range: rangeText, status: "waiting", otpText: "", time: new Date().toLocaleTimeString() });
+          updateStats();
+          renderSessionHistory();
+
+          otpInterval = setInterval(() => checkOtp(myId), 2500);
+        } else {
+          pendingNumberCharge = false;
+          document.getElementById("phoneNumber").innerText = "নাম্বার খালি নেই!";
+          const errMsg = (data && (data.message || (data.meta && data.meta.message))) || "এই রেঞ্জে স্টক নেই।";
+          document.getElementById("otpResult").innerText = "❌ " + errMsg;
+        }
+      } catch (error) {
+        pendingNumberCharge = false;
+        document.getElementById("phoneNumber").innerText = "কানেকশন এরর!";
+        document.getElementById("otpResult").innerText = "⚠️ এপিআই সার্ভারে সংযোগ ব্যর্থ।";
+      }
+    }
+
+    // ============================================================
+    // CHECK OTP
+    // ============================================================
+    async function checkOtp(myId) {
+      if (!currentCleanNumber) return;
+      if (myId && myId !== activeRequestId) return;
+      try {
+        const resData = await apiFetch("/success-otp", { method: "GET" });
+
+        // Support multiple response shapes
+        let otpsArr = [];
+        if (resData) {
+          if (resData.data && Array.isArray(resData.data.otps)) otpsArr = resData.data.otps;
+          else if (Array.isArray(resData.otps)) otpsArr = resData.otps;
+          else if (Array.isArray(resData.data)) otpsArr = resData.data;
+        }
+        if (otpsArr.length === 0) return;
+
+        const found = otpsArr.find(o => {
+          const n = String(o.number || o.phone || o.mobile || '').replace(/\D/g, '');
+          return n.includes(currentCleanNumber);
+        });
+        if (!found) return;
+        if (myId && myId !== activeRequestId) return;
+
+        const smsText = found.message || found.otp || found.sms || found.text || found.content || "No Content";
+        const fullOtpDisplay = `${(found.platform || found.service || found.app) ? `[${found.platform || found.service || found.app}] ` : ""}${smsText}`;
+        extractedOtpCode = found.otp ? String(found.otp).trim() : extractOtpDigits(smsText);
+
+        document.getElementById("otpBoxContainer").className = "bg-emerald-950/30 border border-emerald-500/40 rounded-xl p-4 min-h-[95px] flex items-center justify-center text-center shadow-inner otp-received-flash";
+        const codeHtml = extractedOtpCode ? `<div class="mb-2"><span class="text-[11px] text-slate-400 mr-1.5">OTP Code:</span><span class="bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 px-3 py-1 rounded-lg font-mono font-bold text-base tracking-widest">${extractedOtpCode}</span></div>` : "";
+        document.getElementById("otpResult").innerHTML = `<span class="text-emerald-400 font-bold text-sm block mb-1.5">🔑 সফলভাবে ওটিপি এসেছে!</span>${codeHtml}<code class="bg-slate-900 px-3 py-2 rounded-lg text-cyan-300 mt-1 inline-block font-mono text-xs md:text-sm border border-slate-800">${fullOtpDisplay}</code>`;
+
+        if (extractedOtpCode) document.getElementById("copyOtpCodeBtn").classList.remove("hidden");
+
+        const badge = document.getElementById("statusBadge");
+        badge.className = "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-3 py-1.5 rounded-full text-xs font-medium flex items-center space-x-1.5";
+        badge.innerHTML = `<i class="fa-solid fa-circle-check"></i><span>OTP Received</span>`;
+
+        const target = sessionNumbers.find(s => s.cleanNum === currentCleanNumber);
+        if (target) { target.status = "received"; target.otpText = fullOtpDisplay; updateStats(); renderSessionHistory(); }
+
+        if (pendingNumberCharge) {
+          pendingNumberCharge = false;
+          if (currentSessionUser) {
+            currentSessionUser.coins = Math.max(0, (currentSessionUser.coins || 0) - NUMBER_COST);
+            updateCoinUI();
+            await syncCoinsToFirebase();
+          }
+        }
+        playOtpAlertSound();
+        if (countdownInterval) { clearInterval(countdownInterval); countdownInterval = null; }
+        if (otpInterval) { clearInterval(otpInterval); otpInterval = null; }
+      } catch (error) {}
+    }
+
+    // ============================================================
+    // HISTORY
+    // ============================================================
+    function updateStats() {
+      const total = sessionNumbers.length;
+      const received = sessionNumbers.filter(i => i.status === 'received').length;
+      document.getElementById("statAllocated").innerText = total;
+      document.getElementById("statReceived").innerText = received;
+      document.getElementById("statWaiting").innerText = total - received;
+    }
+
+    function renderSessionHistory() {
+      const listEl = document.getElementById("sessionHistoryList");
+      if (sessionNumbers.length === 0) {
+        listEl.innerHTML = `<p class="text-slate-500 text-xs text-center py-6 font-mono">এখনও কোনো নাম্বার নেওয়া হয়নি।</p>`;
+        return;
+      }
+      listEl.innerHTML = "";
+      sessionNumbers.forEach(item => {
+        const badgeHtml = item.status === 'received'
+          ? `<span class="bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 px-2 py-0.5 rounded-full text-[10px] font-mono">✓ Received</span>`
+          : `<span class="bg-amber-500/10 text-amber-400 border border-amber-500/20 px-2 py-0.5 rounded-full text-[10px] font-mono">⏳ Waiting</span>`;
+        const dispNum = (document.getElementById("removePlusToggle").checked ? "" : "+") + item.cleanNum;
+        const row = document.createElement("div");
+        row.className = "bg-slate-950/90 border border-slate-800 rounded-xl p-3 flex flex-col space-y-1.5";
+        row.innerHTML = `<div class="flex items-center justify-between"><div class="flex items-center space-x-2"><span>${item.flag}</span><span class="font-mono font-bold text-sm text-cyan-400">${dispNum}</span><button onclick="copyTextValue('${dispNum}', this)" class="text-[10px] bg-slate-800 hover:bg-slate-700 text-slate-300 px-2 py-0.5 rounded cursor-pointer">Copy</button></div>${badgeHtml}</div><div class="flex items-center justify-between text-[11px] text-slate-400 font-mono"><span>${item.country} (${item.range})</span><span>${item.time}</span></div>${item.otpText ? `<div class="bg-emerald-950/40 border border-emerald-500/20 rounded-lg p-2 text-xs font-mono text-emerald-300">🔑 ${item.otpText}</div>` : ""}`;
+        listEl.appendChild(row);
+      });
+    }
+
+    function clearSessionHistory() {
+      sessionNumbers = [];
+      updateStats();
+      renderSessionHistory();
+    }
+
+    // ============================================================
+    // CONSOLE
+    // ============================================================
+    let consoleSeenIds = new Set();
+    async function fetchLiveConsole(reset = false) {
+      try {
+        if (reset) { lastConsoleId = 0; consoleSeenIds.clear(); }
+        const json = await apiFetch(`/console?since=${lastConsoleId}&limit=15`, { method: "GET" });
+        const box = document.getElementById("liveConsoleBox");
+
+        let otpsArr = [];
+        if (json) {
+          if (json.data && Array.isArray(json.data.otps)) otpsArr = json.data.otps;
+          else if (Array.isArray(json.otps)) otpsArr = json.otps;
+          else if (Array.isArray(json.data)) otpsArr = json.data;
+        }
+
+        if (reset) box.innerHTML = "";
+        if (otpsArr.length > 0) {
+          if (box.innerText.includes("Connecting")) box.innerHTML = "";
+          otpsArr.forEach(item => {
+            const itemId = item.id || item._id || item.time;
+            if (consoleSeenIds.has(itemId)) return;
+            consoleSeenIds.add(itemId);
+            if (itemId > lastConsoleId) lastConsoleId = itemId;
+            const div = document.createElement("div");
+            div.className = "p-2 bg-slate-900/80 border border-slate-800 rounded-lg flex flex-col space-y-1 text-slate-300";
+            div.innerHTML = `<div class="flex justify-between text-[10px] text-slate-400"><span class="text-cyan-400 font-bold">${item.number || item.phone || ''}</span><span class="bg-slate-800 px-1.5 py-0.5 rounded text-emerald-400">${item.platform || 'SMS'} • ${new Date(item.time || Date.now()).toLocaleTimeString()}</span></div><div class="text-slate-200 font-mono text-xs">${item.message || item.otp || item.text || ''}</div>`;
+            box.prepend(div);
+          });
+          while (box.children.length > 50) box.removeChild(box.lastChild);
+        } else if (reset) {
+          box.innerHTML = `<p class="text-slate-500 text-center py-8">No console activity yet.</p>`;
+        }
+      } catch (e) {}
+    }
+
+    function copyTextValue(text, btn) {
+      if (!text || text.includes("+---") || text.includes("লোড")) return alert("কপি করার মতো কিছু নেই!");
+      const doCopy = (t) => {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(t).then(() => afterCopy());
+        } else {
+          const ta = document.createElement('textarea');
+          ta.value = t; document.body.appendChild(ta); ta.select();
+          try { document.execCommand('copy'); afterCopy(); } catch(e) {}
+          document.body.removeChild(ta);
+        }
+      };
+      const afterCopy = () => {
+        const orig = btn.innerHTML;
+        btn.innerHTML = `<i class="fa-solid fa-check text-emerald-400"></i> <span>Copied!</span>`;
+        setTimeout(() => btn.innerHTML = orig, 1800);
+      };
+      doCopy(text);
+    }
+
+    // ============================================================
+    // DEPOSIT
+    // ============================================================
+    async function loadDepositPage() {
+      const authBanner = document.getElementById('depositAuthBanner');
+      const mainWrap = document.getElementById('depositMainWrap');
+      const historySection = document.getElementById('depositHistorySection');
+
+      if (!isUserRegisteredOrLoggedIn()) {
+        authBanner.classList.remove('hidden');
+        mainWrap.classList.add('hidden');
+        historySection.classList.add('hidden');
+        return;
+      }
+      authBanner.classList.add('hidden');
+      mainWrap.classList.remove('hidden');
+      historySection.classList.remove('hidden');
+
+      const grid = document.getElementById('depositMethodsGrid');
+      grid.innerHTML = '';
+      const methods = ['bkash', 'nagad', 'rocket'];
+      const colors = { bkash: 'text-rose-400', nagad: 'text-orange-400', rocket: 'text-purple-400' };
+
+      let hasActive = false;
+      methods.forEach(m => {
+        const cfg = depositConfig[m];
+        if (cfg && cfg.active) {
+          hasActive = true;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.onclick = () => selectDepositMethod(m, cfg.number);
+          btn.className = "bg-slate-950 border border-slate-800 p-3 rounded-xl flex flex-col items-center gap-2 hover:border-cyan-500 transition";
+          const iconHtml = cfg.icon
+            ? `<img src="${cfg.icon}" class="w-10 h-10 object-contain mb-1" alt="${m}">`
+            : `<div class="w-10 h-10 rounded-full bg-slate-800 flex items-center justify-center ${colors[m]} font-bold text-sm">${m.charAt(0).toUpperCase()}</div>`;
+          btn.innerHTML = `${iconHtml}<span class="text-xs font-bold text-white uppercase">${m}</span>`;
+          grid.appendChild(btn);
+        }
+      });
+      if (!hasActive) grid.innerHTML = `<p class="text-slate-500 text-xs col-span-3 text-center py-4">কোনো ডিপোজিট মেথড চালু নেই।</p>`;
+
+      try {
+        const hRes = await fetch(`${FIREBASE_DB_URL}/deposit_requests.json`);
+        const hData = await hRes.json();
+        const hList = document.getElementById('depositHistoryList');
+        if (!hData) { hList.innerHTML = `<p class="text-slate-500 text-xs text-center py-6 font-mono">No deposit history.</p>`; return; }
+        const userReqs = Object.values(hData).filter(r => r.userkey === currentSessionUser.key).reverse();
+        if (userReqs.length === 0) { hList.innerHTML = `<p class="text-slate-500 text-xs text-center py-6 font-mono">No deposit history.</p>`; return; }
+        hList.innerHTML = userReqs.map(r => {
+          const color = r.status === 'approved' ? 'emerald' : r.status === 'rejected' ? 'rose' : 'amber';
+          return `<div class="bg-slate-950/90 border border-slate-800 rounded-lg p-2.5 flex justify-between items-center text-xs">
+            <div><p class="font-bold text-white">${r.amount} BDT <span class="text-[10px] text-slate-400 font-mono">(${r.method})</span></p><p class="text-[10px] text-slate-500 font-mono">Trx: ${r.trxId}</p></div>
+            <span class="bg-${color}-500/15 text-${color}-400 border border-${color}-500/25 px-2 py-1 rounded-md text-[10px] font-bold uppercase">${r.status}</span>
+          </div>`;
+        }).join('');
+      } catch(e) {
+        document.getElementById('depositHistoryList').innerHTML = `<p class="text-rose-400 text-xs text-center py-4">Failed to load history.</p>`;
+      }
+    }
+
+    function selectDepositMethod(method, number) {
+      selectedDepositMethod = method;
+      document.getElementById('depositForm').classList.remove('hidden');
+      document.getElementById('depositDisplayNumber').innerText = number;
+      const grid = document.getElementById('depositMethodsGrid');
+      Array.from(grid.children).forEach(c => {
+        const isMatch = c.innerText.toLowerCase().includes(method);
+        c.classList.toggle('border-cyan-500', isMatch);
+        c.classList.toggle('border-slate-800', !isMatch);
+      });
+    }
+
+    async function submitDepositRequest(btn) {
+      if (!currentSessionUser) return;
+      if (!selectedDepositMethod) return alert("আগে একটি মেথড সিলেক্ট করুন।");
+      const amount = parseFloat(document.getElementById('depositAmountInput').value);
+      const trxId = document.getElementById('depositTrxInput').value.trim();
+      if (!amount || amount < 10) return alert("সর্বনিম্ন ১০ টাকা ডিপোজিট করুন।");
+      if (!trxId) return alert("TrxID দিন।");
+
+      btn.disabled = true; btn.innerText = "Submitting...";
+      try {
+        const payload = {
+          userkey: currentSessionUser.key,
+          username: currentSessionUser.name || currentSessionUser.username,
+          method: selectedDepositMethod,
+          amount: amount,
+          trxId: trxId,
+          status: 'pending',
+          time: Date.now()
+        };
+        await fetch(`${FIREBASE_DB_URL}/deposit_requests.json`, {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        alert("ডিপোজিট রিকোয়েস্ট পাঠানো হয়েছে! অ্যাডমিন অ্যাপ্রুভ করলে কয়েন যোগ হবে।");
+        document.getElementById('depositAmountInput').value = '';
+        document.getElementById('depositTrxInput').value = '';
+        loadDepositPage();
+      } catch (e) {
+        alert("Failed to submit.");
+      } finally {
+        btn.disabled = false; btn.innerText = "Submit Request";
+      }
+    }
+
+    // ============================================================
+    // CONTACT / NOTICE
+    // ============================================================
+    async function syncContactConfig() {
+      try {
+        const res = await fetch(`${FIREBASE_DB_URL}/admin_config/contact.json`);
+        const data = await res.json();
+        if (data) {
+          const tl = document.getElementById("devTelegramLink");
+          const wl = document.getElementById("devWhatsappLink");
+          if (data.telegramUrl) tl.href = data.telegramUrl;
+          if (data.telegramLabel) document.getElementById("devTelegramLabel").innerText = data.telegramLabel;
+          if (data.whatsappUrl) wl.href = data.whatsappUrl;
+          if (data.whatsappLabel) document.getElementById("devWhatsappLabel").innerText = data.whatsappLabel;
+        }
+      } catch(e) {}
+    }
+
+    async function syncNotice() {
+      try {
+        const res = await fetch(`${FIREBASE_DB_URL}/notice.json`);
+        const data = await res.json();
+        const banner = document.getElementById("adminNoticeBanner");
+        if (data && data.active && data.message) {
+          document.getElementById("noticeTitleText").innerText = data.title || "Admin Notice";
+          document.getElementById("noticeMessageText").innerText = data.message;
+          banner.classList.remove("hidden");
+        } else {
+          banner.classList.add("hidden");
+        }
+      } catch(e) {}
+    }
+
+    // ============================================================
+    // BOOT
+    // ============================================================
+    restoreSavedSession();
+    fetchLiveServices();
+    fetchLiveConsole();
+    syncNotice();
+    showStep(1);
+
+    setInterval(syncNotice, 15000);
+    setInterval(() => fetchLiveConsole(false), 5000);
+    setInterval(loadBranding, 30000);
+  </script>
+</body>
+</html>
